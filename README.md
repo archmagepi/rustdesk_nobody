@@ -180,3 +180,45 @@ Please ensure that you run these commands from the root of the RustDesk reposito
 
 ![TCP Tunneling](https://github.com/rustdesk/rustdesk/assets/28412477/78e8708f-e87e-4570-8373-1360033ea6c5)
 
+## 自定义客户端合规红线（不可改动清单）
+
+本分支允许做可见的个人化品牌定制（应用名 `settingabc`、ABC 图标、通知文案等），但**以下事项一律不得改动**，以保证 Android 系统、Play Protect 及安全软件仍能准确识别本应用为基于 RustDesk 的远程控制客户端，设备使用者始终保持知情，避免误改后变成隐蔽或伪装软件。
+
+### 1. 身份标识
+
+- 不得修改 `flutter/android/app/build.gradle` 中的 `applicationId` / `namespace`（`com.carriez.flutter_hbb`），不得改动 Rust JNI 导出符号 `Java_com_carriez_flutter_1hbb_*`、`Java_ffi_FFI_*`。
+- 不得把应用名、服务名、通知标题改成系统组件名称（如「设置」「系统服务」「Settings」），不得使用系统应用图标、齿轮图标或系统主题样式，不得冒充 `com.android.settings` 或申请平台签名权限。
+- 保留 `flutter/android/app/src/main/AndroidManifest.xml` 中的 `rustdesk://` deep-link scheme；自定义 scheme 只能与之并存，不能替换。
+
+### 2. 权限与用户知情
+
+- 不得删除或弱化 `AndroidManifest.xml` 中的权限声明：`SYSTEM_ALERT_WINDOW`、`BIND_ACCESSIBILITY_SERVICE`、`FOREGROUND_SERVICE_MEDIA_PROJECTION`、`FOREGROUND_SERVICE_MICROPHONE`、`RECORD_AUDIO`、`POST_NOTIFICATIONS`、`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`、`RECEIVE_BOOT_COMPLETED`。
+- 不得通过无障碍自动点击、设备管理器或静默安装绕过上述授权弹窗；不得在用户未授权时启动屏幕共享或输入控制。
+- `flutter/android/app/src/main/res/values/strings.xml` 中的 `accessibility_service_description`、`foreground_service_special_use_subtype` 必须如实描述远程控制用途，不得改写为误导性说明。
+
+### 3. 可见的运行时痕迹
+
+- 保留 `MainService.kt` 的前台服务与常驻通知（`DEFAULT_NOTIFY_TITLE`、NotificationChannel、`FOREGROUND_SERVICE_TYPE_*`），不得隐藏通知、降为无提示或去掉前台服务类型。
+- 保留 `MainActivity` 的 `MAIN` + `LAUNCHER` intent-filter，不得隐藏桌面图标、最近任务或悬浮窗控制入口。
+- 不得清除或转移 `libs/hbb_common/src/config.rs` 定义的配置与日志目录以规避审计。
+
+### 4. 协议与网络
+
+- 不得对 rendezvous / relay 握手、默认服务器配置及自有协议做流量伪装、域名跳转或特征擦除（`src/rendezvous_mediator.rs`、`libs/hbb_common/`、`src/common.rs`）。
+- 不得为躲过 DPI 或杀软特征检测而修改协议头、增加加密封装或随机填充。
+
+### 5. 二进制与分发
+
+- 不得对 APK、native library 或 Rust 产物加壳、混淆、加密、动态释放/加载以规避静态或动态分析。
+- 不得使用非官方签名冒充系统应用，不得规避 Play Protect 或厂商安全扫描；保持标准安装流程。
+
+### 6. 授权与可审计性
+
+- 不得删减连接确认、一次性/永久密码校验或授权模式（`flutter/lib/mobile/pages/server_page.dart` 等）。
+- 不得加入免授权后门、隐藏连接入口或绕过日志记录的改动。
+- 保留本文件顶部的 Misuse Disclaimer。
+
+### 允许的改动范围
+
+仅限可见且诚实的品牌定制：`strings.xml` 的 `app_name`、`mipmap-*` 与 `drawable/ic_launcher_background.xml` 图标资源、在 `AndroidManifest.xml` 中新增自定义 scheme（与 `rustdesk://` 并存）、通知与服务文案与品牌名保持一致。任何以降低可检测性、伪装系统应用或规避安全软件为目标的改动都不接受。
+

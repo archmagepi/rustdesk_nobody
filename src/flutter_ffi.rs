@@ -40,6 +40,13 @@ lazy_static::lazy_static! {
     static ref TEXTURE_RENDER_KEY: Arc<AtomicI32> = Arc::new(AtomicI32::new(0));
 }
 
+#[cfg(target_os = "android")]
+fn set_android_app_name() {
+    if config::APP_NAME.read().unwrap().eq("RustDesk") {
+        *config::APP_NAME.write().unwrap() = "settingabc".to_owned();
+    }
+}
+
 fn initialize(app_dir: &str, custom_client_config: &str) {
     // On mobile `global_init` below comes after the custom client's signature is verified.
     crate::common::init_sodium();
@@ -55,6 +62,8 @@ fn initialize(app_dir: &str, custom_client_config: &str) {
     } else {
         crate::read_custom_client(custom_client_config);
     }
+    #[cfg(target_os = "android")]
+    set_android_app_name();
     #[cfg(target_os = "android")]
     {
         // flexi_logger can't work when android_logger initialized.
@@ -3115,6 +3124,7 @@ pub mod server_side {
                 crate::read_custom_client(&custom_client_config);
             }
         }
+        super::set_android_app_name();
         std::thread::spawn(move || start_server(true));
     }
 
